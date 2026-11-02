@@ -1,0 +1,38 @@
+{
+  "name": "support-desk",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @support-desk/api --filter @support-desk/dashboard --filter @support-desk/widget dev",
+    "dev:api": "pnpm --filter @support-desk/api dev",
+    "worker": "pnpm --filter @support-desk/api worker",
+    "build": "pnpm --filter @support-desk/dashboard --filter @support-desk/widget build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "e2e": "playwright test",
+    "db:generate": "pnpm --filter @support-desk/db generate",
+    "db:migrate": "pnpm --filter @support-desk/db migrate",
+    "demo:seed": "pnpm --filter @support-desk/api demo:seed",
+    "evals": "pnpm --filter @support-desk/api evals",
+    "ai:smoke": "pnpm --filter @support-desk/api ai:smoke"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^24.19.2",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "prettier": "^3.9.10",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.0.5"
+  }
+}

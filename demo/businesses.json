@@ -1,0 +1,128 @@
+[
+  {
+    "slug": "sunrise-bakery",
+    "name": "Sunrise Bakery",
+    "tone": "warm, cheerful and brief",
+    "brandColor": "#d97706",
+    "welcomeMessage": "Hi! I'm the Sunrise Bakery assistant. Ask me about our bread, cakes, opening hours or delivery.",
+    "launcherLabel": "Ask Sunrise Bakery",
+    "starterQuestions": [
+      "What are your opening hours?",
+      "How do I order a custom cake?",
+      "Do you deliver?"
+    ],
+    "businessHours": {
+      "timezone": "Asia/Kolkata",
+      "days": {
+        "mon": {
+          "open": "07:00",
+          "close": "19:00"
+        },
+        "tue": {
+          "open": "07:00",
+          "close": "19:00"
+        },
+        "wed": {
+          "open": "07:00",
+          "close": "19:00"
+        },
+        "thu": {
+          "open": "07:00",
+          "close": "19:00"
+        },
+        "fri": {
+          "open": "07:00",
+          "close": "19:00"
+        },
+        "sat": {
+          "open": "08:00",
+          "close": "16:00"
+        }
+      }
+    }
+  },
+  {
+    "slug": "brightsmile-dental",
+    "name": "Brightsmile Dental Clinic",
+    "tone": "calm, reassuring and professional",
+    "brandColor": "#0d9488",
+    "welcomeMessage": "Hello! I'm the Brightsmile Dental assistant. I can help with appointments, prices and what to expect.",
+    "launcherLabel": "Ask Brightsmile",
+    "starterQuestions": [
+      "How do I book a check-up?",
+      "Do you see emergencies?",
+      "Which insurance do you accept?"
+    ],
+    "businessHours": {
+      "timezone": "Asia/Kolkata",
+      "days": {
+        "mon": {
+          "open": "09:00",
+          "close": "18:00"
+        },
+        "tue": {
+          "open": "09:00",
+          "close": "18:00"
+        },
+        "wed": {
+          "open": "09:00",
+          "close": "18:00"
+        },
+        "thu": {
+          "open": "09:00",
+          "close": "20:00"
+        },
+        "fri": {
+          "open": "09:00",
+          "close": "18:00"
+        },
+        "sat": {
+          "open": "09:00",
+          "close": "13:00"
+        }
+      }
+    }
+  },
+  {
+    "slug": "quickfix-plumbing",
+    "name": "QuickFix Plumbing",
+    "tone": "friendly, practical and direct",
+    "brandColor": "#2563eb",
+    "welcomeMessage": "Hi! I'm the QuickFix Plumbing assistant. Ask about prices, booking a plumber or emergencies.",
+    "launcherLabel": "Ask QuickFix",
+    "starterQuestions": [
+      "How much is an emergency callout?",
+      "Which areas do you cover?",
+      "Do you service boilers?"
+    ],
+    "businessHours": {
+      "timezone": "Asia/Kolkata",
+      "days": {
+        "mon": {
+          "open": "08:00",
+          "close": "18:00"
+        },
+        "tue": {
+          "open": "08:00",
+          "close": "18:00"
+        },
+        "wed": {
+          "open": "08:00",
+          "close": "18:00"
+        },
+        "thu": {
+          "open": "08:00",
+          "close": "18:00"
+        },
+        "fri": {
+          "open": "08:00",
+          "close": "18:00"
+        },
+        "sat": {
+          "open": "09:00",
+          "close": "14:00"
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "name": "@support-desk/widget",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --mode frame && vite build --mode loader",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "@support-desk/shared": "workspace:*",
+    "@testing-library/preact": "^3.2.6",
+    "happy-dom": "^21.0.4",
+    "vite": "^8.3.5"
+  }
+}

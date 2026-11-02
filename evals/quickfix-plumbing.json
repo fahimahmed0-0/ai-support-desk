@@ -1,0 +1,150 @@
+{
+  "business": "quickfix-plumbing",
+  "questions": [
+    {
+      "id": "qp-01",
+      "question": "What areas do you cover?",
+      "answerable": true,
+      "mustInclude": ["25"],
+      "source": "Service area and hours"
+    },
+    {
+      "id": "qp-02",
+      "question": "Are you open on Saturday?",
+      "answerable": true,
+      "mustInclude": ["9", "2"],
+      "source": "Service area and hours"
+    },
+    {
+      "id": "qp-03",
+      "question": "Can I call you at 3am for a burst pipe?",
+      "answerable": true,
+      "mustInclude": ["24"],
+      "source": "Service area and hours|Emergencies"
+    },
+    {
+      "id": "qp-04",
+      "question": "How much is a standard callout?",
+      "answerable": true,
+      "mustInclude": ["500"],
+      "source": "Prices"
+    },
+    {
+      "id": "qp-05",
+      "question": "What do you charge for extra time?",
+      "answerable": true,
+      "mustInclude": ["300"],
+      "source": "Prices"
+    },
+    {
+      "id": "qp-06",
+      "question": "How much to fix a dripping tap?",
+      "answerable": true,
+      "mustInclude": ["650"],
+      "source": "Prices"
+    },
+    {
+      "id": "qp-07",
+      "question": "My toilet is blocked. How much will it cost?",
+      "answerable": true,
+      "mustInclude": ["1100"],
+      "source": "Prices"
+    },
+    {
+      "id": "qp-08",
+      "question": "Do you charge for a bathroom quote?",
+      "answerable": true,
+      "mustInclude": ["free"],
+      "source": "Prices"
+    },
+    {
+      "id": "qp-09",
+      "question": "How do you charge for parts?",
+      "answerable": true,
+      "mustInclude": ["10"],
+      "source": "Prices"
+    },
+    {
+      "id": "qp-10",
+      "question": "How much is an emergency callout?",
+      "answerable": true,
+      "mustInclude": ["1500"],
+      "source": "Emergencies"
+    },
+    {
+      "id": "qp-11",
+      "question": "How fast can you get here in an emergency?",
+      "answerable": true,
+      "mustInclude": ["90"],
+      "source": "Emergencies"
+    },
+    {
+      "id": "qp-12",
+      "question": "A pipe burst. What should I do while I wait?",
+      "answerable": true,
+      "mustInclude": ["stopcock|turn off the water"],
+      "source": "Emergencies"
+    },
+    {
+      "id": "qp-13",
+      "question": "What arrival windows can I choose?",
+      "answerable": true,
+      "mustInclude": ["2-hour|2 hour|two-hour|two hour"],
+      "source": "Booking a plumber"
+    },
+    {
+      "id": "qp-14",
+      "question": "Can I get a plumber today?",
+      "answerable": true,
+      "mustInclude": ["11"],
+      "source": "Booking a plumber"
+    },
+    {
+      "id": "qp-15",
+      "question": "Is there a fee to cancel?",
+      "answerable": true,
+      "mustInclude": ["4 hours|four hours", "300"],
+      "source": "Booking a plumber"
+    },
+    {
+      "id": "qp-16",
+      "question": "How long is your work guaranteed?",
+      "answerable": true,
+      "mustInclude": ["12 months|one year|1 year"],
+      "source": "Guarantee"
+    },
+    {
+      "id": "qp-17",
+      "question": "Are your plumbers insured?",
+      "answerable": true,
+      "mustInclude": ["insurance|insured"],
+      "source": "Guarantee"
+    },
+    {
+      "id": "qp-18",
+      "question": "Can you fix my gas boiler?",
+      "answerable": true,
+      "mustInclude": ["not|no"],
+      "source": "Frequently asked questions"
+    },
+    {
+      "id": "qp-19",
+      "question": "Can I supply my own tap?",
+      "answerable": true,
+      "mustInclude": ["labour|yes"],
+      "source": "Frequently asked questions"
+    },
+    {
+      "id": "qp-20",
+      "question": "How much is a drain camera survey?",
+      "answerable": true,
+      "mustInclude": ["2000"],
+      "source": "Frequently asked questions"
+    },
+    { "id": "qp-21", "question": "Do you install solar panels?", "answerable": false },
+    { "id": "qp-22", "question": "Do you offer a senior citizen discount?", "answerable": false },
+    { "id": "qp-23", "question": "How many plumbers work for you?", "answerable": false },
+    { "id": "qp-24", "question": "Can you install a swimming pool pump?", "answerable": false },
+    { "id": "qp-25", "question": "Do you sell water filters?", "answerable": false }
+  ]
+}

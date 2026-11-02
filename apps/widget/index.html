@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Widget test page</title>
+    <style>
+      body {
+        font-family: Georgia, serif;
+        max-width: 720px;
+        margin: 40px auto;
+        padding: 0 16px;
+        color: #222;
+        background: #fffdf7;
+      }
+      h1 {
+        font-size: 28px;
+      }
+      /* Hostile site styles: the widget must look the same despite these. */
+      button {
+        background: hotpink !important;
+        font-size: 30px;
+      }
+      * {
+        letter-spacing: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>A plain test website</h1>
+    <p>
+      This page stands in for a client's website. Open it with <code>?bot=pk_…</code> to load a bot
+      (the dashboard's Install page and <code>pnpm demo:seed</code> print the keys). The site's own
+      CSS here is deliberately ugly; the chat runs in its own frame, so it is not affected. The bot
+      must be live and list this page's address (for example http://localhost:5174) under its
+      websites, or the browser refuses to show the chat here.
+    </p>
+    <button>A site button</button>
+    <script
+      type="module"
+      src="/src/loader.ts"
+      data-test-page
+      data-api="http://localhost:4000"
+    ></script>
+  </body>
+</html>

@@ -1,0 +1,3 @@
+# Prettier expects LF line endings; keep them on Windows checkouts too, so CI's format
+# check sees the same files.
+* text=auto eol=lf

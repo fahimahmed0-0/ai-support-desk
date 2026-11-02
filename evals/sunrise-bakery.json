@@ -1,0 +1,154 @@
+{
+  "business": "sunrise-bakery",
+  "questions": [
+    {
+      "id": "sb-01",
+      "question": "What time do you open on Saturday?",
+      "answerable": true,
+      "mustInclude": ["8"],
+      "source": "Opening hours and location"
+    },
+    {
+      "id": "sb-02",
+      "question": "Are you open on Sundays?",
+      "answerable": true,
+      "mustInclude": ["closed"],
+      "source": "Opening hours and location"
+    },
+    {
+      "id": "sb-03",
+      "question": "Where is the bakery?",
+      "answerable": true,
+      "mustInclude": ["Market Lane"],
+      "source": "Opening hours and location"
+    },
+    {
+      "id": "sb-04",
+      "question": "Is there parking?",
+      "answerable": true,
+      "mustInclude": ["Mill Street|four|4"],
+      "source": "Opening hours and location"
+    },
+    {
+      "id": "sb-05",
+      "question": "How much is a sourdough loaf?",
+      "answerable": true,
+      "mustInclude": ["180"],
+      "source": "Menu and prices"
+    },
+    {
+      "id": "sb-06",
+      "question": "Which days do you bake gluten-free bread?",
+      "answerable": true,
+      "mustInclude": ["Tuesday", "Friday"],
+      "source": "Menu and prices|Allergies and dietary needs"
+    },
+    {
+      "id": "sb-07",
+      "question": "Do you charge extra for oat milk?",
+      "answerable": true,
+      "mustInclude": ["no extra|free|no additional|at no"],
+      "source": "Menu and prices"
+    },
+    {
+      "id": "sb-08",
+      "question": "How much notice do you need for a birthday cake?",
+      "answerable": true,
+      "mustInclude": ["5"],
+      "source": "Custom cakes"
+    },
+    {
+      "id": "sb-09",
+      "question": "How far ahead should I order a wedding cake?",
+      "answerable": true,
+      "mustInclude": ["3 weeks|three weeks"],
+      "source": "Custom cakes"
+    },
+    {
+      "id": "sb-10",
+      "question": "What deposit do I pay for a custom cake?",
+      "answerable": true,
+      "mustInclude": ["50"],
+      "source": "Custom cakes"
+    },
+    {
+      "id": "sb-11",
+      "question": "How much is an 8-inch cake?",
+      "answerable": true,
+      "mustInclude": ["1800"],
+      "source": "Custom cakes"
+    },
+    {
+      "id": "sb-12",
+      "question": "Can you make an eggless chocolate cake?",
+      "answerable": true,
+      "mustInclude": ["eggless|yes"],
+      "source": "Custom cakes|Allergies and dietary needs"
+    },
+    {
+      "id": "sb-13",
+      "question": "Are your croissants vegan?",
+      "answerable": true,
+      "mustInclude": ["butter|not vegan|no"],
+      "source": "Allergies and dietary needs"
+    },
+    {
+      "id": "sb-14",
+      "question": "I have a nut allergy. Is your bread safe?",
+      "answerable": true,
+      "mustInclude": ["nuts|guarantee"],
+      "source": "Allergies and dietary needs"
+    },
+    {
+      "id": "sb-15",
+      "question": "How much does delivery cost?",
+      "answerable": true,
+      "mustInclude": ["50"],
+      "source": "Delivery and online orders"
+    },
+    {
+      "id": "sb-16",
+      "question": "Do you deliver on Sundays?",
+      "answerable": true,
+      "mustInclude": ["not|no"],
+      "source": "Delivery and online orders"
+    },
+    {
+      "id": "sb-17",
+      "question": "Can I get same-day delivery?",
+      "answerable": true,
+      "mustInclude": ["11"],
+      "source": "Delivery and online orders"
+    },
+    {
+      "id": "sb-18",
+      "question": "Do you take UPI?",
+      "answerable": true,
+      "mustInclude": ["UPI|yes"],
+      "source": "Delivery and online orders"
+    },
+    {
+      "id": "sb-19",
+      "question": "How long is a gift card valid?",
+      "answerable": true,
+      "mustInclude": ["12 months|one year|1 year"],
+      "source": "Refunds, gift cards and catering"
+    },
+    {
+      "id": "sb-20",
+      "question": "How much is a catering breakfast box per person?",
+      "answerable": true,
+      "mustInclude": ["250"],
+      "source": "Refunds, gift cards and catering"
+    },
+    { "id": "sb-21", "question": "Do you sell wine?", "answerable": false },
+    {
+      "id": "sb-22",
+      "question": "Can I hire the bakery for a private party in the evening?",
+      "answerable": false
+    },
+    { "id": "sb-23", "question": "Do you have a branch in another city?", "answerable": false },
+    { "id": "sb-24", "question": "What is the name of your head baker?", "answerable": false },
+    { "id": "sb-25", "question": "Do you offer baking classes?", "answerable": false }
+  ]
+}

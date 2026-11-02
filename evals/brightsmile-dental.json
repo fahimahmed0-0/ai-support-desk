@@ -1,0 +1,158 @@
+{
+  "business": "brightsmile-dental",
+  "questions": [
+    {
+      "id": "bd-01",
+      "question": "Are you open late on any day?",
+      "answerable": true,
+      "mustInclude": ["Thursday", "8"],
+      "source": "Opening hours and location"
+    },
+    {
+      "id": "bd-02",
+      "question": "What are your Saturday hours?",
+      "answerable": true,
+      "mustInclude": ["9", "1"],
+      "source": "Opening hours and location"
+    },
+    {
+      "id": "bd-03",
+      "question": "Is there a lift to the clinic?",
+      "answerable": true,
+      "mustInclude": ["lift|yes"],
+      "source": "Opening hours and location"
+    },
+    {
+      "id": "bd-04",
+      "question": "Is parking free?",
+      "answerable": true,
+      "mustInclude": ["2 hours|two hours"],
+      "source": "Opening hours and location"
+    },
+    {
+      "id": "bd-05",
+      "question": "How much is a check-up?",
+      "answerable": true,
+      "mustInclude": ["800"],
+      "source": "Treatments and prices"
+    },
+    {
+      "id": "bd-06",
+      "question": "How much does a cleaning cost?",
+      "answerable": true,
+      "mustInclude": ["1500"],
+      "source": "Treatments and prices"
+    },
+    {
+      "id": "bd-07",
+      "question": "What is the price of a root canal?",
+      "answerable": true,
+      "mustInclude": ["8000"],
+      "source": "Treatments and prices"
+    },
+    {
+      "id": "bd-08",
+      "question": "How much is teeth whitening?",
+      "answerable": true,
+      "mustInclude": ["12000"],
+      "source": "Treatments and prices"
+    },
+    {
+      "id": "bd-09",
+      "question": "Do you do braces?",
+      "answerable": true,
+      "mustInclude": ["not|no|refer"],
+      "source": "Treatments and prices"
+    },
+    {
+      "id": "bd-10",
+      "question": "How much is a check-up for my 8 year old?",
+      "answerable": true,
+      "mustInclude": ["500"],
+      "source": "Treatments and prices"
+    },
+    {
+      "id": "bd-11",
+      "question": "Can I pay in instalments?",
+      "answerable": true,
+      "mustInclude": ["three|3", "20000"],
+      "source": "Insurance and payment"
+    },
+    {
+      "id": "bd-12",
+      "question": "Do you accept Northstar Health insurance?",
+      "answerable": true,
+      "mustInclude": ["Northstar|yes|cashless"],
+      "source": "Insurance and payment"
+    },
+    {
+      "id": "bd-13",
+      "question": "What should I bring for an insurance claim?",
+      "answerable": true,
+      "mustInclude": ["insurance card|ID"],
+      "source": "Insurance and payment"
+    },
+    {
+      "id": "bd-14",
+      "question": "What happens if I cancel late?",
+      "answerable": true,
+      "mustInclude": ["500"],
+      "source": "Booking and cancelling appointments"
+    },
+    {
+      "id": "bd-15",
+      "question": "How long does a check-up take?",
+      "answerable": true,
+      "mustInclude": ["30"],
+      "source": "Booking and cancelling appointments"
+    },
+    {
+      "id": "bd-16",
+      "question": "Do you send appointment reminders?",
+      "answerable": true,
+      "mustInclude": ["text|SMS"],
+      "source": "Booking and cancelling appointments"
+    },
+    {
+      "id": "bd-17",
+      "question": "I have terrible tooth pain. Can I be seen today?",
+      "answerable": true,
+      "mustInclude": ["emergency|0100 555 0177"],
+      "source": "Dental emergencies"
+    },
+    {
+      "id": "bd-18",
+      "question": "How much is an emergency appointment?",
+      "answerable": true,
+      "mustInclude": ["1200"],
+      "source": "Dental emergencies"
+    },
+    {
+      "id": "bd-19",
+      "question": "My tooth got knocked out. What should I do?",
+      "answerable": true,
+      "mustInclude": ["milk"],
+      "source": "Dental emergencies"
+    },
+    {
+      "id": "bd-20",
+      "question": "What languages does your team speak?",
+      "answerable": true,
+      "mustInclude": ["Hindi", "Tamil"],
+      "source": "New patients"
+    },
+    { "id": "bd-21", "question": "Do you offer dental implants?", "answerable": false },
+    { "id": "bd-22", "question": "Which dentist has the most experience?", "answerable": false },
+    {
+      "id": "bd-23",
+      "question": "Can you prescribe antibiotics over the phone?",
+      "answerable": false
+    },
+    {
+      "id": "bd-24",
+      "question": "Do you accept Star Health insurance cashless?",
+      "answerable": false
+    },
+    { "id": "bd-25", "question": "Do you treat pets?", "answerable": false }
+  ]
+}

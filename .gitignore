@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+# Local database (pglite mode), uploaded files and downloaded embedding models
+.data/
+.cache/
+# Playwright
+test-results/
+playwright-report/

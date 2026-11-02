@@ -1,0 +1,50 @@
+# Render Blueprint for FREE hosting: one free web service runs the API and its background
+# jobs (RUN_WORKER_IN_PROCESS). The database is Neon's free plan; the dashboard and the
+# widget are on Vercel's free plan. Step-by-step: docs/hosting-free.md.
+#
+# Free-plan limits: the service sleeps after 15 minutes without visits (the next visit
+# waits about a minute), and uploaded files are lost when it restarts. For paying
+# customers, move to paid plans and a separate worker (README, "Deploying").
+services:
+  - type: web
+    name: support-desk-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    # The free plan has no pre-deploy step, so migrations run at start (they are idempotent).
+    startCommand: pnpm db:migrate && pnpm --filter @support-desk/api start
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: RUN_WORKER_IN_PROCESS
+        value: "true"
+      - key: DEMO_SEED_ON_START
+        value: "true"
+      # Visitor -> Vercel (dashboard proxy) -> Render -> API.
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: AI_PROVIDER
+        value: gemini
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: CONVERSATION_TOKEN_SECRET
+        generateValue: true
+      # Filled in by hand in the Render dashboard (secret or not known yet):
+      - key: DATABASE_URL # Neon, direct (not pooled) connection string
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: APP_URL # the dashboard, e.g. https://support-desk.vercel.app
+        sync: false
+      - key: BETTER_AUTH_URL # the same as APP_URL (logins go through the dashboard's address)
+        sync: false
+      - key: API_URL # this service, e.g. https://support-desk-api.onrender.com
+        sync: false
+      - key: WIDGET_URL # the widget site, e.g. https://support-desk-widget.vercel.app
+        sync: false
