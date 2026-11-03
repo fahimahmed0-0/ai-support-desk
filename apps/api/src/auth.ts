@@ -63,7 +63,8 @@ export function createAuth({ db, env, mailer, storage }: AuthDeps) {
     baseURL: env.BETTER_AUTH_URL ?? env.API_URL,
     basePath: "/api/auth",
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: [env.APP_URL],
+    // Only the origin: a trailing "/" or a path pasted into APP_URL must not break logins.
+    trustedOrigins: [new URL(env.APP_URL).origin],
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {
