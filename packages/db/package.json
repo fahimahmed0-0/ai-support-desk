@@ -15,8 +15,8 @@
     "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.5.13",
-    "@electric-sql/pglite-pgvector": "0.0.14",
+    "@electric-sql/pglite": "^0.5.15",
+    "@electric-sql/pglite-pgvector": "0.0.16",
     "@support-desk/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1"
