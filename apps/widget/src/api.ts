@@ -7,27 +7,12 @@ import type {
   MessageDto,
   WidgetConfigDto,
 } from "@support-desk/shared";
+import { ApiError, parseApiError, readEventStream } from "@support-desk/shared/stream";
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
 async function fail(res: Response): Promise<never> {
-  let code = "error";
-  let message = "Something went wrong. Please try again.";
-  try {
-    const body = (await res.json()) as { error?: { code: string; message: string } };
-    if (body.error) ({ code, message } = body.error);
-  } catch {
-    // Not JSON: keep the generic message.
-  }
-  throw new ApiError(res.status, code, message);
+  throw await parseApiError(res, "Something went wrong. Please try again.");
 }
 
 export interface Session {
@@ -85,19 +70,7 @@ export function createClient(apiUrl: string, publicKey: string, fetchFn: typeof 
     ): Promise<void> {
       const res = await postJson(session, "/messages", { message });
       if (!res.body) return;
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      let buffer = "";
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += value;
-        let end: number;
-        while ((end = buffer.indexOf("\n\n")) !== -1) {
-          const block = buffer.slice(0, end).trim();
-          buffer = buffer.slice(end + 2);
-          if (block.startsWith("data:")) onEvent(JSON.parse(block.slice(5)) as ChatStreamEvent);
-        }
-      }
+      await readEventStream(res.body, onEvent);
     },
 
     async handoff(session: Session): Promise<{ status: ConversationStatus; message: MessageDto }> {

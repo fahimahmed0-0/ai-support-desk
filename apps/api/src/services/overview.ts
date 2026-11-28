@@ -21,90 +21,100 @@ export async function getOverview(
   const weekBounds = bounds(week);
   const c = schema.conversation;
   const m = schema.message;
-  const bot = await getBot(ctx.db, orgId);
-
-  const [chats] = await ctx.db
-    .select({
-      total: count(),
-      // Written out in full: inside sql``, drizzle drops the table name from columns.
-      assistantOnly: sql<number>`count(*) filter (where conversation.status <> 'waiting_human' and not exists (select 1 from message am where am.conversation_id = conversation.id and am.role = 'agent'))::int`,
-    })
-    .from(c)
-    .where(
-      and(
-        eq(c.orgId, orgId),
-        eq(c.isTest, false),
-        gte(c.startedAt, todayBounds.start),
-        lt(c.startedAt, todayBounds.end),
+  const [
+    bot,
+    [chats],
+    [weekQuestions],
+    waiting,
+    [leads],
+    sources,
+    [speed],
+    costRows,
+    weekQuestionRows,
+    todayAnswers,
+  ] = await Promise.all([
+    getBot(ctx.db, orgId),
+    ctx.db
+      .select({
+        total: count(),
+        // Written out in full: inside sql``, drizzle drops the table name from columns.
+        assistantOnly: sql<number>`count(*) filter (where conversation.status <> 'waiting_human' and not exists (select 1 from message am where am.conversation_id = conversation.id and am.role = 'agent'))::int`,
+      })
+      .from(c)
+      .where(
+        and(
+          eq(c.orgId, orgId),
+          eq(c.isTest, false),
+          gte(c.startedAt, todayBounds.start),
+          lt(c.startedAt, todayBounds.end),
+        ),
       ),
-    );
-
-  const [weekQuestions] = await ctx.db
-    .select({
-      total: count(),
-      answered: sql<number>`count(*) filter (where message.answer_status = 'answered')::int`,
-      notFound: sql<number>`count(*) filter (where message.answer_status = 'not_found')::int`,
-    })
-    .from(m)
-    .innerJoin(c, eq(c.id, m.conversationId))
-    .where(
-      and(
-        eq(m.orgId, orgId),
-        eq(m.role, "visitor"),
-        eq(c.isTest, false),
-        gte(m.createdAt, weekBounds.start),
-        lt(m.createdAt, weekBounds.end),
+    ctx.db
+      .select({
+        total: count(),
+        answered: sql<number>`count(*) filter (where message.answer_status = 'answered')::int`,
+        notFound: sql<number>`count(*) filter (where message.answer_status = 'not_found')::int`,
+      })
+      .from(m)
+      .innerJoin(c, eq(c.id, m.conversationId))
+      .where(
+        and(
+          eq(m.orgId, orgId),
+          eq(m.role, "visitor"),
+          eq(c.isTest, false),
+          gte(m.createdAt, weekBounds.start),
+          lt(m.createdAt, weekBounds.end),
+        ),
       ),
-    );
-
-  const waiting = await ctx.db
-    .select({ id: c.id, since: c.lastMessageAt })
-    .from(c)
-    .where(and(eq(c.orgId, orgId), eq(c.isTest, false), eq(c.status, "waiting_human")))
-    .orderBy(asc(c.lastMessageAt));
+    ctx.db
+      .select({ id: c.id, since: c.lastMessageAt })
+      .from(c)
+      .where(and(eq(c.orgId, orgId), eq(c.isTest, false), eq(c.status, "waiting_human")))
+      .orderBy(asc(c.lastMessageAt)),
+    ctx.db
+      .select({
+        total: count(),
+        newThisWeek: sql<number>`count(*) filter (where lead.created_at >= ${weekBounds.start.toISOString()}::timestamptz)::int`,
+      })
+      .from(schema.lead)
+      .where(eq(schema.lead.orgId, orgId)),
+    ctx.db
+      .select({
+        id: schema.source.id,
+        title: schema.source.title,
+        status: schema.source.status,
+        error: schema.source.error,
+      })
+      .from(schema.source)
+      .where(eq(schema.source.orgId, orgId)),
+    ctx.db
+      .select({
+        median: sql<number | null>`percentile_cont(0.5) within group (order by message.latency_ms)`,
+      })
+      .from(m)
+      .where(
+        and(
+          eq(m.orgId, orgId),
+          eq(m.role, "bot"),
+          sql`message.latency_ms is not null`,
+          gte(m.createdAt, todayBounds.start),
+          lt(m.createdAt, todayBounds.end),
+        ),
+      ),
+    options.showCost
+      ? ctx.db
+          .select({ cost: schema.usageDaily.estimatedCostUsd })
+          .from(schema.usageDaily)
+          .where(and(eq(schema.usageDaily.orgId, orgId), eq(schema.usageDaily.date, today)))
+      : Promise.resolve([]),
+    questions(ctx, orgId, week, false),
+    answersToday(ctx.db, orgId, today),
+  ]);
   const oldest = waiting[0];
-
-  const [leads] = await ctx.db
-    .select({
-      total: count(),
-      newThisWeek: sql<number>`count(*) filter (where lead.created_at >= ${weekBounds.start.toISOString()}::timestamptz)::int`,
-    })
-    .from(schema.lead)
-    .where(eq(schema.lead.orgId, orgId));
-
-  const sources = await ctx.db
-    .select({
-      id: schema.source.id,
-      title: schema.source.title,
-      status: schema.source.status,
-      error: schema.source.error,
-    })
-    .from(schema.source)
-    .where(eq(schema.source.orgId, orgId));
-
-  const [speed] = await ctx.db
-    .select({
-      median: sql<number | null>`percentile_cont(0.5) within group (order by message.latency_ms)`,
-    })
-    .from(m)
-    .where(
-      and(
-        eq(m.orgId, orgId),
-        eq(m.role, "bot"),
-        sql`message.latency_ms is not null`,
-        gte(m.createdAt, todayBounds.start),
-        lt(m.createdAt, todayBounds.end),
-      ),
-    );
-
-  const [costRow] = options.showCost
-    ? await ctx.db
-        .select({ cost: schema.usageDaily.estimatedCostUsd })
-        .from(schema.usageDaily)
-        .where(and(eq(schema.usageDaily.orgId, orgId), eq(schema.usageDaily.date, today)))
-    : [];
-
-  const unanswered = await questions(ctx, orgId, week, true);
+  const [costRow] = costRows;
+  const unanswered = weekQuestionRows.filter(
+    (q) => q.answerStatus === "not_found" || q.answerStatus === "handed_off",
+  );
   const unansweredGroups = group(ctx, unanswered, 1);
 
   return {
@@ -127,9 +137,9 @@ export async function getOverview(
       .filter((s) => s.status === "failed")
       .map((s) => ({ id: s.id, title: s.title, error: s.error })),
     unanswered7d: { count: unanswered.length, top: unansweredGroups[0] ?? null },
-    topQuestions7d: group(ctx, await questions(ctx, orgId, week, false), 5),
+    topQuestions7d: group(ctx, weekQuestionRows, 5),
     today: {
-      answers: await answersToday(ctx.db, orgId, today),
+      answers: todayAnswers,
       cap: bot.dailyMessageCap,
       estimatedCostUsd: options.showCost ? Number(costRow?.cost ?? 0) : null,
       medianFirstWordsMs: speed?.median == null ? null : Math.round(Number(speed.median)),

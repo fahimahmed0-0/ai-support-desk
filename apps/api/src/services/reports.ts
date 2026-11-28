@@ -36,7 +36,7 @@ export async function questions(
   const { start, end } = bounds(range);
   const m = schema.message;
   return ctx.db
-    .select({ text: m.content, embedding: m.embedding })
+    .select({ text: m.content, embedding: m.embedding, answerStatus: m.answerStatus })
     .from(m)
     .innerJoin(schema.conversation, eq(schema.conversation.id, m.conversationId))
     .where(
@@ -76,42 +76,45 @@ export async function summaryReport(
   const m = schema.message;
   const inRange = (column: AnyPgColumn) => and(gte(column, start), lt(column, end));
 
-  const [conversationStats] = await ctx.db
-    .select({
-      conversations: count(),
-      ratingsUp: sql<number>`count(*) filter (where ${c.rating} = 1)::int`,
-      ratingsDown: sql<number>`count(*) filter (where ${c.rating} = -1)::int`,
-    })
-    .from(c)
-    .where(and(eq(c.orgId, orgId), eq(c.isTest, false), inRange(c.startedAt)));
-
-  const [questionStats] = await ctx.db
-    .select({
-      questions: count(),
-      answered: sql<number>`count(*) filter (where ${m.answerStatus} = 'answered')::int`,
-      notFound: sql<number>`count(*) filter (where ${m.answerStatus} = 'not_found')::int`,
-      handedOff: sql<number>`count(*) filter (where ${m.answerStatus} = 'handed_off')::int`,
-    })
-    .from(m)
-    .innerJoin(c, eq(c.id, m.conversationId))
-    .where(
-      and(eq(m.orgId, orgId), eq(m.role, "visitor"), eq(c.isTest, false), inRange(m.createdAt)),
-    );
-
-  // Thumbs on single answers (the widget's main rating) count alongside whole-chat ratings.
-  const [answerRatings] = await ctx.db
-    .select({
-      up: sql<number>`count(*) filter (where message.rating = 1)::int`,
-      down: sql<number>`count(*) filter (where message.rating = -1)::int`,
-    })
-    .from(m)
-    .innerJoin(c, eq(c.id, m.conversationId))
-    .where(and(eq(m.orgId, orgId), eq(m.role, "bot"), eq(c.isTest, false), inRange(m.createdAt)));
-
-  const [leadStats] = await ctx.db
-    .select({ leads: count() })
-    .from(schema.lead)
-    .where(and(eq(schema.lead.orgId, orgId), inRange(schema.lead.createdAt)));
+  const [[conversationStats], [questionStats], [answerRatings], [leadStats], questionRows] =
+    await Promise.all([
+      ctx.db
+        .select({
+          conversations: count(),
+          ratingsUp: sql<number>`count(*) filter (where ${c.rating} = 1)::int`,
+          ratingsDown: sql<number>`count(*) filter (where ${c.rating} = -1)::int`,
+        })
+        .from(c)
+        .where(and(eq(c.orgId, orgId), eq(c.isTest, false), inRange(c.startedAt))),
+      ctx.db
+        .select({
+          questions: count(),
+          answered: sql<number>`count(*) filter (where ${m.answerStatus} = 'answered')::int`,
+          notFound: sql<number>`count(*) filter (where ${m.answerStatus} = 'not_found')::int`,
+          handedOff: sql<number>`count(*) filter (where ${m.answerStatus} = 'handed_off')::int`,
+        })
+        .from(m)
+        .innerJoin(c, eq(c.id, m.conversationId))
+        .where(
+          and(eq(m.orgId, orgId), eq(m.role, "visitor"), eq(c.isTest, false), inRange(m.createdAt)),
+        ),
+      // Thumbs on single answers (the widget's main rating) count alongside whole-chat ratings.
+      ctx.db
+        .select({
+          up: sql<number>`count(*) filter (where message.rating = 1)::int`,
+          down: sql<number>`count(*) filter (where message.rating = -1)::int`,
+        })
+        .from(m)
+        .innerJoin(c, eq(c.id, m.conversationId))
+        .where(
+          and(eq(m.orgId, orgId), eq(m.role, "bot"), eq(c.isTest, false), inRange(m.createdAt)),
+        ),
+      ctx.db
+        .select({ leads: count() })
+        .from(schema.lead)
+        .where(and(eq(schema.lead.orgId, orgId), inRange(schema.lead.createdAt))),
+      questions(ctx, orgId, range, false),
+    ]);
 
   return {
     ...range,
@@ -123,7 +126,7 @@ export async function summaryReport(
     leads: leadStats?.leads ?? 0,
     ratingsUp: (conversationStats?.ratingsUp ?? 0) + (answerRatings?.up ?? 0),
     ratingsDown: (conversationStats?.ratingsDown ?? 0) + (answerRatings?.down ?? 0),
-    topQuestions: group(ctx, await questions(ctx, orgId, range, false), 5),
+    topQuestions: group(ctx, questionRows, 5),
   };
 }
 

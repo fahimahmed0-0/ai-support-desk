@@ -66,6 +66,21 @@ async function usedStorage(ctx: AppContext, orgId: string, exceptId?: string): P
   return Number(row?.total ?? 0);
 }
 
+async function assertStorageQuota(
+  ctx: AppContext,
+  orgId: string,
+  sizeBytes: number,
+  exceptId?: string,
+): Promise<void> {
+  if ((await usedStorage(ctx, orgId, exceptId)) + sizeBytes > STORAGE_QUOTA_BYTES) {
+    throw new HttpError(
+      413,
+      "storage_full",
+      "This business has used its 50 MB of document storage",
+    );
+  }
+}
+
 async function findByTitle(ctx: AppContext, orgId: string, botId: string, title: string) {
   const [row] = await ctx.db
     .select()
@@ -99,16 +114,7 @@ export async function addFileSource(ctx: AppContext, args: UploadArgs): Promise<
   }
   const title = args.filename.replace(/[\\/]/g, "_").slice(0, 200);
   const existing = await findByTitle(ctx, args.orgId, args.botId, title);
-  if (
-    (await usedStorage(ctx, args.orgId, existing?.id)) + args.buffer.length >
-    STORAGE_QUOTA_BYTES
-  ) {
-    throw new HttpError(
-      413,
-      "storage_full",
-      "This business has used its 50 MB of document storage",
-    );
-  }
+  await assertStorageQuota(ctx, args.orgId, args.buffer.length, existing?.id);
 
   const sourceId = existing?.id ?? randomUUID();
   const storageKey = `${args.orgId}/${sourceId}/${randomUUID()}`;
@@ -125,19 +131,24 @@ export async function addFileSource(ctx: AppContext, args: UploadArgs): Promise<
     error: null,
   };
   let row: SourceRow;
-  if (existing) {
-    [row] = (await ctx.db
-      .update(schema.source)
-      .set(values)
-      .where(eq(schema.source.id, existing.id))
-      .returning()) as [SourceRow];
-    if (existing.storageKey) await ctx.storage.delete(existing.storageKey);
-  } else {
-    [row] = (await ctx.db
-      .insert(schema.source)
-      .values({ id: sourceId, orgId: args.orgId, botId: args.botId, ...values })
-      .returning()) as [SourceRow];
+  try {
+    if (existing) {
+      [row] = (await ctx.db
+        .update(schema.source)
+        .set(values)
+        .where(eq(schema.source.id, existing.id))
+        .returning()) as [SourceRow];
+    } else {
+      [row] = (await ctx.db
+        .insert(schema.source)
+        .values({ id: sourceId, orgId: args.orgId, botId: args.botId, ...values })
+        .returning()) as [SourceRow];
+    }
+  } catch (error) {
+    await ctx.storage.delete(storageKey).catch(() => {});
+    throw error;
   }
+  if (existing?.storageKey) await ctx.storage.delete(existing.storageKey);
   await ctx.jobs.send("ingest-source", { orgId: args.orgId, sourceId: row.id });
   return getSource(ctx, args.orgId, row.id);
 }
@@ -148,13 +159,15 @@ export async function addTextSource(
   args: { orgId: string; botId: string; title: string; content: string },
 ): Promise<SourceDto> {
   const existing = await findByTitle(ctx, args.orgId, args.botId, args.title);
+  const sizeBytes = Buffer.byteLength(args.content);
+  await assertStorageQuota(ctx, args.orgId, sizeBytes, existing?.id);
   const values = {
     type: "text" as const,
     title: args.title,
     content: args.content,
     storageKey: null,
     mime: null,
-    sizeBytes: Buffer.byteLength(args.content),
+    sizeBytes,
     checksum: createHash("sha256").update(args.content).digest("hex"),
     status: "pending" as const,
     error: null,

@@ -1,6 +1,7 @@
-import type { ConversationStatus, MessageDto, WidgetConfigDto } from "@support-desk/shared";
-// The constants entry has no zod, which keeps frame.js small.
+import type { ConversationStatus, WidgetConfigDto } from "@support-desk/shared";
+// The constants and stream entries have no zod, which keeps frame.js small.
 import { MAX_QUESTION_CHARS, WAITING_POLL_MS } from "@support-desk/shared/constants";
+import { applyChatStreamEvent, type StreamMessage } from "@support-desk/shared/stream";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { ApiError, type Session, type WidgetClient } from "./api.ts";
 import { MessageText } from "./MessageText.tsx";
@@ -29,7 +30,7 @@ interface Props {
   onLayout?: (layout: Layout) => void;
 }
 
-type Shown = MessageDto & { streaming?: boolean };
+type Shown = StreamMessage;
 
 const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
   <svg
@@ -67,6 +68,7 @@ export function App({ client, publicKey, pageUrl, mobile = false, onLayout }: Pr
   const [email, setEmail] = useState("");
   const [contactSent, setContactSent] = useState(false);
   const session = useRef<Session | null>(savedSession(publicKey));
+  const lastCreatedAt = useRef<string | undefined>(undefined);
   const listRef = useRef<HTMLDivElement>(null);
   const closedRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -131,9 +133,8 @@ export function App({ client, publicKey, pageUrl, mobile = false, onLayout }: Pr
   useEffect(() => {
     if (!open || !session.current || (status !== "waiting_human" && status !== "human")) return;
     const timer = setInterval(async () => {
-      const last = messages.at(-1)?.createdAt;
       try {
-        const res = await client.messages(session.current!, last);
+        const res = await client.messages(session.current!, lastCreatedAt.current);
         setStatus(res.status);
         if (res.messages.length) {
           setMessages((m) => [...m, ...res.messages.filter((n) => !m.some((x) => x.id === n.id))]);
@@ -143,9 +144,10 @@ export function App({ client, publicKey, pageUrl, mobile = false, onLayout }: Pr
       }
     }, WAITING_POLL_MS);
     return () => clearInterval(timer);
-  }, [open, status, messages]);
+  }, [open, status]);
 
   useEffect(() => {
+    lastCreatedAt.current = messages.at(-1)?.createdAt;
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages, open, status]);
 
@@ -177,38 +179,13 @@ export function App({ client, publicKey, pageUrl, mobile = false, onLayout }: Pr
     try {
       const s = await ensureSession();
       await client.send(s, text, (e) => {
-        if (e.type === "visitor_message") {
-          setMessages((m) => [
-            ...m,
-            e.message,
-            {
-              id: pendingId,
-              role: "bot",
-              content: "",
-              citations: [],
-              answerStatus: null,
-              incomplete: false,
-              rating: null,
-              createdAt: e.message.createdAt,
-              streaming: true,
-            },
-          ]);
-        } else if (e.type === "token") {
-          setMessages((m) =>
-            m.map((x) => (x.id === pendingId ? { ...x, content: x.content + e.text } : x)),
-          );
-        } else if (e.type === "done") {
+        if (e.type === "done") {
           setStatus(e.conversationStatus);
           setSuggestHuman(e.suggestHuman);
-          setMessages((m) =>
-            e.message
-              ? m.map((x) => (x.id === pendingId ? e.message! : x))
-              : m.filter((x) => x.id !== pendingId),
-          );
         } else if (e.type === "error") {
           setError(e.message);
-          setMessages((m) => m.filter((x) => !(x.id === pendingId && !x.content)));
         }
+        setMessages((m) => applyChatStreamEvent(m, e, pendingId));
       });
     } catch (err) {
       failed(err, "We couldn't reach the chat. Please check your connection.");

@@ -294,7 +294,8 @@ function ConversationView({ id }: { id: string }) {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (reply.trim()) send.mutate(reply.trim());
+    if (!reply.trim() || send.isPending) return;
+    send.mutate(reply.trim());
   }
 
   // Leads appear in the chat at the moment they were saved.

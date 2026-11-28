@@ -1,4 +1,5 @@
 import { describeHours, isOpenNow } from "@support-desk/shared";
+import { applyChatStreamEvent } from "@support-desk/shared/stream";
 import { describe, expect, it } from "vitest";
 import { pino } from "pino";
 import { createHashEmbedder } from "../src/ai/embeddings.ts";
@@ -160,19 +161,46 @@ describe("helpers", () => {
     expect(givesContactDetails("Please call me back")).toBe(false);
   });
 
-  it("runs background jobs in-process with retries and graceful stop", async () => {
+  it("runs background jobs sequentially with retries and graceful stop", async () => {
     let attempts = 0;
+    let active = 0;
+    let maxActive = 0;
     const handlers: JobHandlers = {
       "ingest-source": async (_data, meta) => {
-        attempts += 1;
-        if (!meta?.finalAttempt && attempts < 2) throw new Error("transient");
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        try {
+          attempts += 1;
+          if (!meta?.finalAttempt && attempts < 2) throw new Error("transient");
+        } finally {
+          active -= 1;
+        }
       },
       "retention-cleanup": async () => {},
       "demo-reset": async () => {},
     };
     const bg = createBackgroundQueue(() => handlers, pino({ level: "silent" }));
     await bg.queue.send("ingest-source", { orgId: "o1", sourceId: "s1" });
+    await bg.queue.send("ingest-source", { orgId: "o1", sourceId: "s2" });
     await bg.stop();
-    expect(attempts).toBe(2);
+    expect(attempts).toBe(3);
+    expect(maxActive).toBe(1);
+  });
+
+  it("applies streamed chat events and removes empty pending bubbles on error", () => {
+    const visitor = {
+      id: "m1",
+      role: "visitor" as const,
+      content: "hi",
+      citations: [],
+      answerStatus: null,
+      incomplete: false,
+      rating: null,
+      createdAt: "2026-01-01T00:00:00Z",
+    };
+    let list = applyChatStreamEvent([], { type: "visitor_message", message: visitor }, "p1");
+    expect(list).toHaveLength(2);
+    list = applyChatStreamEvent(list, { type: "error", code: "err", message: "boom" }, "p1");
+    expect(list).toEqual([visitor]);
   });
 });

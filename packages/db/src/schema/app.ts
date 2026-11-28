@@ -165,7 +165,10 @@ export const conversation = pgTable(
     lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
     rating: smallint("rating"),
   },
-  (t) => [index("conversation_org_bot_idx").on(t.orgId, t.botId)],
+  (t) => [
+    index("conversation_org_bot_idx").on(t.orgId, t.botId),
+    index("conversation_org_list_idx").on(t.orgId, t.isTest, t.lastMessageAt, t.id),
+  ],
 );
 
 export const message = pgTable(

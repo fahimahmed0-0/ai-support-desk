@@ -1,11 +1,11 @@
-import type { MessageDto } from "@support-desk/shared";
+import { applyChatStreamEvent, type StreamMessage } from "@support-desk/shared/stream";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ChatMessage } from "../components/ChatMessage.tsx";
 import { Button, Card, Empty, ErrorText, PageHeader, Textarea } from "../components/ui.tsx";
 import { streamPost } from "../lib/api.ts";
 
 export function TestChat() {
-  const [messages, setMessages] = useState<MessageDto[]>([]);
+  const [messages, setMessages] = useState<StreamMessage[]>([]);
   const [conversationId, setConversationId] = useState<string>();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,34 +26,8 @@ export function TestChat() {
     const pendingId = `pending-${Date.now()}`;
     try {
       const headers = await streamPost("/test-chat", { message: text, conversationId }, (event) => {
-        if (event.type === "visitor_message") {
-          setMessages((m) => [
-            ...m,
-            event.message,
-            {
-              id: pendingId,
-              role: "bot",
-              content: "",
-              citations: [],
-              answerStatus: null,
-              incomplete: false,
-              rating: null,
-              createdAt: event.message.createdAt,
-            },
-          ]);
-        } else if (event.type === "token") {
-          setMessages((m) =>
-            m.map((x) => (x.id === pendingId ? { ...x, content: x.content + event.text } : x)),
-          );
-        } else if (event.type === "done") {
-          setMessages((m) =>
-            event.message
-              ? m.map((x) => (x.id === pendingId ? event.message! : x))
-              : m.filter((x) => x.id !== pendingId),
-          );
-        } else if (event.type === "error") {
-          setError(new Error(event.message));
-        }
+        if (event.type === "error") setError(new Error(event.message));
+        setMessages((m) => applyChatStreamEvent(m, event, pendingId));
       });
       setConversationId(headers.get("X-Conversation-Id") ?? conversationId);
     } catch (err) {

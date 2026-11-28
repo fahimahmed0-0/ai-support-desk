@@ -30,7 +30,7 @@ import {
 import { createLead } from "./leads.ts";
 import { notifyCapAlert, notifyHandoff } from "./notify.ts";
 import { retrieve } from "./retrieval.ts";
-import { answersToday, recordUsage } from "./usage.ts";
+import { answersToday, recordTokens, releaseAnswerSlot, reserveAnswerSlot } from "./usage.ts";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -57,8 +57,8 @@ export function asksForPerson(text: string): boolean {
   );
 }
 
-const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
-const PHONE = /\+?\d[\d\s-]{6,}\d/;
+export const CONTACT_EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+export const CONTACT_PHONE_RE = /\+?\d[\d\s-]{6,}\d/;
 
 /**
  * A callback or booking request needs no documents, but it does need the AI (to collect
@@ -66,8 +66,8 @@ const PHONE = /\+?\d[\d\s-]{6,}\d/;
  */
 export function looksLikeLeadRequest(text: string): boolean {
   return (
-    EMAIL.test(text) ||
-    PHONE.test(text) ||
+    CONTACT_EMAIL_RE.test(text) ||
+    CONTACT_PHONE_RE.test(text) ||
     /\b(call (me|back)|callback|contact me|get back to me|reach me|book(ing)?|appointment|quote)\b/i.test(
       text,
     )
@@ -81,7 +81,7 @@ export function looksLikeLeadRequest(text: string): boolean {
  */
 export function givesContactDetails(text: string): boolean {
   return (
-    (EMAIL.test(text) || PHONE.test(text)) &&
+    (CONTACT_EMAIL_RE.test(text) || CONTACT_PHONE_RE.test(text)) &&
     /\b(call|callback|contact|reach|get back|email me|text me|my (name|number|phone|email)( is)?|book(ing)?|appointment|quote)\b/i.test(
       text,
     )
@@ -226,7 +226,13 @@ export async function* handleMessage(
     return;
   }
 
-  // 6. The AI answers from the chunks, streaming as it goes.
+  // 6. Reserve a daily slot atomically, then stream the AI answer.
+  const reserved = await reserveAnswerSlot(ctx.db, conversation.orgId, today, bot.dailyMessageCap);
+  if (reserved === null) {
+    yield* finish(REPLIES.capReached, null);
+    return;
+  }
+
   const chunks: KnowledgeChunk[] = hits.map((h) => ({
     id: h.chunkId,
     sourceId: h.sourceId,
@@ -262,6 +268,7 @@ export async function* handleMessage(
       }
     }
   } catch (error) {
+    await releaseAnswerSlot(ctx.db, conversation.orgId, today);
     // The visitor closed the chat: keep what was sent, marked incomplete, and stop.
     if (args.signal?.aborted) {
       if (streamed) {
@@ -296,7 +303,10 @@ export async function* handleMessage(
     }
     return;
   }
-  if (!result) return;
+  if (!result) {
+    await releaseAnswerSlot(ctx.db, conversation.orgId, today);
+    return;
+  }
 
   // 7. Tools, then the reply text the visitor sees after the AI's own words.
   let reply = result.text;
@@ -350,15 +360,15 @@ export async function* handleMessage(
 
   // 8. Save the answer and the day's usage.
   const cost = estimateCostUsd(result.model, result.usage) ?? 0;
-  const used = await recordUsage(ctx.db, {
+  await recordTokens(ctx.db, {
     orgId: conversation.orgId,
     date: today,
     inputTokens: result.usage.inputTokens + result.usage.cacheReadTokens,
     outputTokens: result.usage.outputTokens,
     estimatedCostUsd: cost,
   });
-  if (used === Math.ceil(bot.dailyMessageCap * CAP_ALERT_RATIO)) {
-    await notifyCapAlert(ctx, conversation.orgId, used, bot.dailyMessageCap);
+  if (reserved === Math.ceil(bot.dailyMessageCap * CAP_ALERT_RATIO)) {
+    await notifyCapAlert(ctx, conversation.orgId, reserved, bot.dailyMessageCap);
   }
   yield* finish(
     reply,

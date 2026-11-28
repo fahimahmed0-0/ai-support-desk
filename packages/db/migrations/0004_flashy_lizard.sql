@@ -1,0 +1,1 @@
+CREATE INDEX "conversation_org_list_idx" ON "conversation" USING btree ("org_id","is_test","last_message_at","id");

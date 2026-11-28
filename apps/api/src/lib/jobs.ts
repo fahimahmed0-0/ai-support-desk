@@ -33,14 +33,14 @@ function wait(ms: number): Promise<void> {
 }
 
 /**
- * Runs jobs asynchronously in-process without polling PostgreSQL, so serverless databases
- * (such as Neon) can auto-suspend when idle.
+ * Runs jobs asynchronously in-process one at a time without polling PostgreSQL, so
+ * serverless databases (such as Neon) can auto-suspend when idle and memory stays bounded.
  */
 export function createBackgroundQueue(
   getHandlers: () => JobHandlers,
   logger: Logger,
 ): { queue: JobQueue; stop: () => Promise<void> } {
-  const inFlight = new Set<Promise<void>>();
+  let tail = Promise.resolve();
   let stopped = false;
 
   async function runWithRetries<N extends JobName>(name: N, data: JobData[N]): Promise<void> {
@@ -64,13 +64,12 @@ export function createBackgroundQueue(
     queue: {
       async send(name, data) {
         if (stopped) return;
-        const task = runWithRetries(name, data).finally(() => inFlight.delete(task));
-        inFlight.add(task);
+        tail = tail.then(() => runWithRetries(name, data));
       },
     },
     async stop() {
       stopped = true;
-      await Promise.allSettled([...inFlight]);
+      await tail;
     },
   };
 }

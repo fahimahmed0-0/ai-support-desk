@@ -1,10 +1,4 @@
-import type {
-  ConversationSummaryDto,
-  LeadDto,
-  MeDto,
-  MemberRole,
-  Paged,
-} from "@support-desk/shared";
+import type { MeDto, MemberRole } from "@support-desk/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -68,20 +62,13 @@ const NAV: Array<{ heading?: string; items: NavItem[] }> = [
 
 /** Chats waiting for a person and leads not yet contacted, for the sidebar badges. */
 function useCounts() {
-  const waiting = useQuery({
-    queryKey: ["conversations", "waiting_human", "count"],
-    queryFn: () =>
-      api<Paged<ConversationSummaryDto>>("/conversations?status=waiting_human&limit=50"),
-    refetchInterval: 15_000,
-  });
-  const newLeads = useQuery({
-    queryKey: ["leads", "new", "count"],
-    queryFn: () => api<Paged<LeadDto>>("/leads?status=new&limit=50"),
+  const counts = useQuery({
+    queryKey: ["sidebar-counts"],
+    queryFn: () => api<{ waiting: number; newLeads: number }>("/counts"),
     refetchInterval: 30_000,
   });
-  const count = (page: Paged<unknown> | undefined) =>
-    page ? `${page.items.length}${page.nextCursor ? "+" : ""}` : null;
-  return { waiting: count(waiting.data), newLeads: count(newLeads.data) };
+  const format = (n: number | undefined) => (n ? String(n) : null);
+  return { waiting: format(counts.data?.waiting), newLeads: format(counts.data?.newLeads) };
 }
 
 const initials = (name: string) =>

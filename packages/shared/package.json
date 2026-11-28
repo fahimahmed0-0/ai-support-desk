@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./constants": "./src/constants.ts"
+    "./constants": "./src/constants.ts",
+    "./stream": "./src/stream.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

@@ -6,18 +6,18 @@ import { Layout } from "./components/Layout.tsx";
 import { Spinner } from "./components/ui.tsx";
 import "./index.css";
 import { useMe } from "./lib/me.ts";
-import { AcceptInvitation } from "./pages/AcceptInvitation.tsx";
 import { ForgotPassword, Login, ResetPassword, Signup } from "./pages/Auth.tsx";
-import { Inbox } from "./pages/Inbox.tsx";
-import { Onboarding } from "./pages/Onboarding.tsx";
-import { Overview } from "./pages/Overview.tsx";
 
-// Pages used less often load on first visit, which keeps the first download small.
+// Pages load on demand so visitors on /login do not download the dashboard bundle up front.
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
+const AcceptInvitation = page(() => import("./pages/AcceptInvitation.tsx"), "AcceptInvitation");
+const Inbox = page(() => import("./pages/Inbox.tsx"), "Inbox");
 const Install = page(() => import("./pages/Install.tsx"), "Install");
 const Knowledge = page(() => import("./pages/Knowledge.tsx"), "Knowledge");
 const Leads = page(() => import("./pages/Leads.tsx"), "Leads");
+const Onboarding = page(() => import("./pages/Onboarding.tsx"), "Onboarding");
+const Overview = page(() => import("./pages/Overview.tsx"), "Overview");
 const Reports = page(() => import("./pages/Reports.tsx"), "Reports");
 const Settings = page(() => import("./pages/Settings.tsx"), "Settings");
 const Team = page(() => import("./pages/Team.tsx"), "Team");

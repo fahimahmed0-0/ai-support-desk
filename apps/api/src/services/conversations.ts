@@ -6,7 +6,7 @@ import type {
   MessageDto,
   Paged,
 } from "@support-desk/shared";
-import { and, asc, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import type { AppContext } from "../context.ts";
 import { type Cursor, encodeCursor } from "../lib/paging.ts";
 import { HttpError } from "../middleware/errors.ts";
@@ -84,7 +84,7 @@ export async function listMessages(
       and(
         eq(schema.message.orgId, orgId),
         eq(schema.message.conversationId, conversationId),
-        after ? gt(schema.message.createdAt, after) : undefined,
+        after ? gte(schema.message.createdAt, after) : undefined,
       ),
     )
     .orderBy(asc(schema.message.createdAt), asc(schema.message.id));
@@ -245,17 +245,21 @@ export async function deleteVisitorData(
   orgId: string,
   visitorId: string,
 ): Promise<number> {
-  const conversations = await ctx.db
-    .select({ id: schema.conversation.id })
-    .from(schema.conversation)
-    .where(and(eq(schema.conversation.orgId, orgId), eq(schema.conversation.visitorId, visitorId)));
-  const ids = conversations.map((c) => c.id);
-  if (ids.length === 0) return 0;
-  await ctx.db
-    .delete(schema.lead)
-    .where(and(eq(schema.lead.orgId, orgId), inArray(schema.lead.conversationId, ids)));
-  await ctx.db
-    .delete(schema.conversation)
-    .where(and(eq(schema.conversation.orgId, orgId), inArray(schema.conversation.id, ids)));
-  return ids.length;
+  return ctx.db.transaction(async (tx) => {
+    const conversations = await tx
+      .select({ id: schema.conversation.id })
+      .from(schema.conversation)
+      .where(
+        and(eq(schema.conversation.orgId, orgId), eq(schema.conversation.visitorId, visitorId)),
+      );
+    const ids = conversations.map((c) => c.id);
+    if (ids.length === 0) return 0;
+    await tx
+      .delete(schema.lead)
+      .where(and(eq(schema.lead.orgId, orgId), inArray(schema.lead.conversationId, ids)));
+    await tx
+      .delete(schema.conversation)
+      .where(and(eq(schema.conversation.orgId, orgId), inArray(schema.conversation.id, ids)));
+    return ids.length;
+  });
 }

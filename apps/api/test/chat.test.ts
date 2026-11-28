@@ -263,4 +263,24 @@ describe("the widget chat", () => {
     expect(res.status).toBe(403);
     expect(res.headers["access-control-allow-origin"]).toBeUndefined();
   });
+
+  it("reserves daily answer slots atomically under concurrency and reports counts", async () => {
+    const { reserveAnswerSlot, releaseAnswerSlot } = await import("../src/services/usage.ts");
+    const capBusiness = await createBusiness(t, "atomic-cap");
+    const today = new Date().toISOString().slice(0, 10);
+    const results = await Promise.all([
+      reserveAnswerSlot(t.ctx.db, capBusiness.orgId, today, 2),
+      reserveAnswerSlot(t.ctx.db, capBusiness.orgId, today, 2),
+      reserveAnswerSlot(t.ctx.db, capBusiness.orgId, today, 2),
+      reserveAnswerSlot(t.ctx.db, capBusiness.orgId, today, 2),
+    ]);
+    expect(results.filter((r) => r !== null).sort()).toEqual([1, 2]);
+    expect(results.filter((r) => r === null)).toHaveLength(2);
+    await releaseAnswerSlot(t.ctx.db, capBusiness.orgId, today);
+    expect(await reserveAnswerSlot(t.ctx.db, capBusiness.orgId, today, 2)).toBe(2);
+
+    const counts = await capBusiness.owner.get("/api/v1/counts");
+    expect(counts.status).toBe(200);
+    expect(counts.body).toEqual({ waiting: 0, newLeads: 0 });
+  });
 });

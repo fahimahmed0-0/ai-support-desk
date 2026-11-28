@@ -10,14 +10,44 @@ export interface UsageRecord {
   estimatedCostUsd: number;
 }
 
-/** Adds one AI answer to today's row and returns the day's answer count. */
-export async function recordUsage(db: Database, record: UsageRecord): Promise<number> {
+/**
+ * Atomically reserves one answer slot against `cap`. Returns the new day's count, or `null`
+ * if the cap was already reached.
+ */
+export async function reserveAnswerSlot(
+  db: Database,
+  orgId: string,
+  date: string,
+  cap: number,
+): Promise<number | null> {
   const [row] = await db
+    .insert(schema.usageDaily)
+    .values({ orgId, date, messages: 1 })
+    .onConflictDoUpdate({
+      target: [schema.usageDaily.orgId, schema.usageDaily.date],
+      set: { messages: sql`${schema.usageDaily.messages} + 1` },
+      setWhere: sql`${schema.usageDaily.messages} < ${cap}`,
+    })
+    .returning({ messages: schema.usageDaily.messages });
+  return row?.messages ?? null;
+}
+
+/** Releases a reserved answer slot when an AI call fails or aborts before completing. */
+export async function releaseAnswerSlot(db: Database, orgId: string, date: string): Promise<void> {
+  await db
+    .update(schema.usageDaily)
+    .set({ messages: sql`greatest(0, ${schema.usageDaily.messages} - 1)` })
+    .where(and(eq(schema.usageDaily.orgId, orgId), eq(schema.usageDaily.date, date)));
+}
+
+/** Adds tokens and cost for an already-reserved answer. */
+export async function recordTokens(db: Database, record: UsageRecord): Promise<void> {
+  await db
     .insert(schema.usageDaily)
     .values({
       orgId: record.orgId,
       date: record.date,
-      messages: 1,
+      messages: 0,
       inputTokens: record.inputTokens,
       outputTokens: record.outputTokens,
       estimatedCostUsd: record.estimatedCostUsd.toFixed(6),
@@ -25,14 +55,11 @@ export async function recordUsage(db: Database, record: UsageRecord): Promise<nu
     .onConflictDoUpdate({
       target: [schema.usageDaily.orgId, schema.usageDaily.date],
       set: {
-        messages: sql`${schema.usageDaily.messages} + 1`,
         inputTokens: sql`${schema.usageDaily.inputTokens} + ${record.inputTokens}`,
         outputTokens: sql`${schema.usageDaily.outputTokens} + ${record.outputTokens}`,
         estimatedCostUsd: sql`${schema.usageDaily.estimatedCostUsd} + ${record.estimatedCostUsd.toFixed(6)}`,
       },
-    })
-    .returning({ messages: schema.usageDaily.messages });
-  return row!.messages;
+    });
 }
 
 export async function answersToday(db: Database, orgId: string, date: string): Promise<number> {

@@ -1,33 +1,12 @@
 // Calls the dashboard API (/api/v1) with the login cookie. Errors come back as
 // { error: { code, message } } and are thrown as ApiError.
 import type { ChatStreamEvent } from "@support-desk/shared";
+import { ApiError, parseApiError, readEventStream } from "@support-desk/shared/stream";
+
+export { ApiError };
 
 export const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? "";
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-async function toError(res: Response): Promise<ApiError> {
-  try {
-    const body = (await res.json()) as {
-      error?: { code: string; message: string };
-      message?: string;
-    };
-    if (body.error) return new ApiError(res.status, body.error.code, body.error.message);
-    if (body.message) return new ApiError(res.status, "error", body.message);
-  } catch {
-    // Not JSON.
-  }
-  return new ApiError(res.status, "error", `Request failed (${res.status})`);
-}
 
 export async function api<T>(
   path: string,
@@ -44,7 +23,7 @@ export async function api<T>(
         ? JSON.stringify(options.body)
         : undefined,
   });
-  if (!res.ok) throw await toError(res);
+  if (!res.ok) throw await parseApiError(res, `Request failed (${res.status})`);
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
@@ -60,19 +39,7 @@ export async function streamPost(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok || !res.body) throw await toError(res);
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value;
-    let end: number;
-    while ((end = buffer.indexOf("\n\n")) !== -1) {
-      const block = buffer.slice(0, end).trim();
-      buffer = buffer.slice(end + 2);
-      if (block.startsWith("data:")) onEvent(JSON.parse(block.slice(5)) as ChatStreamEvent);
-    }
-  }
+  if (!res.ok || !res.body) throw await parseApiError(res, `Request failed (${res.status})`);
+  await readEventStream(res.body, onEvent);
   return res.headers;
 }

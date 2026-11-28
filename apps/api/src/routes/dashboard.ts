@@ -20,7 +20,7 @@ import {
   testChatInput,
   textSourceInput,
 } from "@support-desk/shared";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
@@ -133,6 +133,27 @@ export function dashboardRouter(ctx: AppContext): Router {
   });
 
   router.use(requireMember(ctx));
+
+  router.get("/counts", requireRole(...STAFF), async (req, res) => {
+    const orgId = req.member!.orgId;
+    const [[waiting], [newLeads]] = await Promise.all([
+      db
+        .select({ n: count() })
+        .from(schema.conversation)
+        .where(
+          and(
+            eq(schema.conversation.orgId, orgId),
+            eq(schema.conversation.isTest, false),
+            eq(schema.conversation.status, "waiting_human"),
+          ),
+        ),
+      db
+        .select({ n: count() })
+        .from(schema.lead)
+        .where(and(eq(schema.lead.orgId, orgId), eq(schema.lead.status, "new"))),
+    ]);
+    res.json({ waiting: waiting?.n ?? 0, newLeads: newLeads?.n ?? 0 });
+  });
 
   // ---- Bot settings ----
   router.get("/bot", requireRole(...MANAGERS), async (req, res) => {
