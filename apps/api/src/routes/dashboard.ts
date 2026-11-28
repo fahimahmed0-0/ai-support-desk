@@ -9,6 +9,7 @@ import {
   providerForModel,
   CONVERSATION_STATUSES,
   dateRangeQuery,
+  DEMO_DAILY_CAP,
   LEAD_STATUSES,
   leadUpdateInput,
   MAX_UPLOAD_BYTES,
@@ -154,6 +155,27 @@ export function dashboardRouter(ctx: AppContext): Router {
     if (input.retentionDays !== undefined && req.member!.role !== "owner") {
       throw new HttpError(403, "forbidden", "Only the owner can change how long chats are kept");
     }
+    if (
+      req.user?.email === ctx.env.DEMO_GUEST_EMAIL &&
+      (input.dailyMessageCap !== undefined || input.model !== undefined)
+    ) {
+      throw new HttpError(
+        403,
+        "forbidden",
+        "The demo account can't change the daily message cap or AI model",
+      );
+    }
+    if (
+      ctx.env.DEMO_MODE &&
+      input.dailyMessageCap !== undefined &&
+      input.dailyMessageCap > DEMO_DAILY_CAP
+    ) {
+      throw new HttpError(
+        400,
+        "cap_too_high",
+        `Demo mode limits bots to ${DEMO_DAILY_CAP} messages per day`,
+      );
+    }
     if (input.model) {
       let provider: AiProviderName;
       try {
@@ -287,7 +309,13 @@ export function dashboardRouter(ctx: AppContext): Router {
     if (!conversation.isTest)
       throw new HttpError(404, "conversation_not_found", "Conversation not found");
     res.setHeader("X-Conversation-Id", conversation.id);
-    await streamAnswer(ctx, res, { bot, conversation, text: input.message, channel: "test" });
+    await streamAnswer(ctx, res, {
+      bot,
+      conversation,
+      text: input.message,
+      channel: "test",
+      ip: req.ip,
+    });
   });
 
   // ---- Inbox ----

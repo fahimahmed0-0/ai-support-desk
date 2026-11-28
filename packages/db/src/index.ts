@@ -52,7 +52,13 @@ export function createDb(databaseUrl: string): DbHandle {
     const location = databaseUrl.slice("pglite:".length);
     return createPgliteDb(location === "memory" || location === "" ? undefined : location);
   }
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    max: 10,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
+    query_timeout: 30_000,
+  });
   const db = drizzlePg({ client: pool, schema });
   return {
     db,

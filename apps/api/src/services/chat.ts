@@ -135,7 +135,7 @@ export async function* handleMessage(
   let conversation = args.conversation;
 
   // 1. Checks that run before anything is saved.
-  if (channel === "widget") {
+  if (channel === "widget" || channel === "test") {
     const visitorOk = ctx.limiter.hit(
       `visitor:${conversation.visitorId}`,
       VISITOR_MESSAGES_PER_HOUR,

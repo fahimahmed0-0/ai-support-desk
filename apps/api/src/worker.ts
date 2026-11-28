@@ -1,6 +1,9 @@
-// Background jobs (pg-boss, stored in PostgreSQL): reading uploads, the nightly retention
-// cleanup and the nightly demo reset. Runs as its own process, or inside the API in pglite mode.
-import type { DbHandle } from "@support-desk/db";
+// Background jobs:
+// - Separate worker process (`pnpm worker`): uses pg-boss over PostgreSQL.
+// - Single-process mode (`RUN_WORKER_IN_PROCESS=true` or pglite): runs jobs in-process without
+//   2-second database polling so serverless databases can auto-suspend when idle.
+import { type DbHandle, schema } from "@support-desk/db";
+import { inArray } from "drizzle-orm";
 import { fromPglite, PgBoss } from "pg-boss";
 import type { AppContext } from "./context.ts";
 import { JOB_NAMES, type JobData, type JobName, type JobQueue } from "./lib/jobs.ts";
@@ -9,6 +12,7 @@ import { ingestSource } from "./services/ingestion.ts";
 import { deleteExpiredConversations } from "./services/retention.ts";
 
 const RETRY_LIMIT = 3;
+const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 function newBoss(handle: DbHandle, role: "worker" | "sender"): PgBoss {
   const common = role === "sender" ? { supervise: false, schedule: false } : {};
@@ -67,4 +71,55 @@ export async function startWorker(ctx: AppContext, handle: DbHandle) {
 
   ctx.logger.info("worker started");
   return { stop: () => boss.stop() };
+}
+
+/**
+ * Single-process startup & daily maintenance without pg-boss polling. Runs asynchronously so
+ * HTTP startup is never blocked, and touches the database only on boot or once every 24 hours.
+ */
+export function startInProcessMaintenance(ctx: AppContext) {
+  let stopped = false;
+
+  async function recoverPendingSources(): Promise<void> {
+    const pending = await ctx.db
+      .select({ id: schema.source.id, orgId: schema.source.orgId })
+      .from(schema.source)
+      .where(inArray(schema.source.status, ["pending", "processing"]));
+    for (const source of pending) {
+      await ctx.jobs.send("ingest-source", { orgId: source.orgId, sourceId: source.id });
+    }
+  }
+
+  async function runDailyMaintenance(): Promise<void> {
+    if (stopped) return;
+    await deleteExpiredConversations(ctx);
+    if (ctx.env.DEMO_SEED_ON_START) await resetDemo(ctx);
+  }
+
+  void (async () => {
+    try {
+      if (ctx.env.DEMO_SEED_ON_START && !(await hasDemoBusinesses(ctx))) {
+        await resetDemo(ctx);
+      } else {
+        await recoverPendingSources();
+      }
+    } catch (err) {
+      ctx.logger.error({ err }, "in-process startup maintenance failed");
+    }
+  })();
+
+  const timer = setInterval(() => {
+    void runDailyMaintenance().catch((err) => {
+      ctx.logger.error({ err }, "daily maintenance failed");
+    });
+  }, DAILY_INTERVAL_MS);
+  timer.unref();
+
+  ctx.logger.info("in-process worker ready (zero-polling mode)");
+  return {
+    stop: async () => {
+      stopped = true;
+      clearInterval(timer);
+    },
+  };
 }

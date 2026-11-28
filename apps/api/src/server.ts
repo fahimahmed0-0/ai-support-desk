@@ -1,16 +1,14 @@
 import * as Sentry from "@sentry/node";
 import { createApp } from "./app.ts";
 import { bootstrap } from "./bootstrap.ts";
-import { startWorker } from "./worker.ts";
+import { startInProcessMaintenance } from "./worker.ts";
 
 const { ctx, handle, close } = await bootstrap();
 const { env, logger } = ctx;
 
 if (env.SENTRY_DSN) Sentry.init({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
 
-// The in-process database can only be opened by one process, so its worker runs here.
-const worker =
-  handle.pglite || env.RUN_WORKER_IN_PROCESS ? await startWorker(ctx, handle) : undefined;
+const inProcessJobs = !!(handle.pglite || env.RUN_WORKER_IN_PROCESS);
 
 const server = createApp(
   ctx,
@@ -21,10 +19,14 @@ const server = createApp(
       port: env.PORT,
       aiProvider: env.AI_PROVIDER,
       database: handle.pglite ? "pglite" : "postgres",
+      jobs: inProcessJobs ? "in-process" : "pg-boss",
     },
     "API listening",
   );
 });
+
+// Start in-process seeding/recovery after binding PORT so health checks never block.
+const worker = inProcessJobs ? startInProcessMaintenance(ctx) : undefined;
 
 function shutdown(signal: string) {
   logger.info({ signal }, "shutting down");

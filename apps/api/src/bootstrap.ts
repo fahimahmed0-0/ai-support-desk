@@ -5,7 +5,12 @@ import { createEmbedder } from "./ai/embeddings.ts";
 import { createProviderRegistry } from "./ai/index.ts";
 import { createAuth } from "./auth.ts";
 import type { AppContext } from "./context.ts";
-import { createInlineQueue, type JobHandlers, type JobQueue } from "./lib/jobs.ts";
+import {
+  createBackgroundQueue,
+  createInlineQueue,
+  type JobHandlers,
+  type JobQueue,
+} from "./lib/jobs.ts";
 import { createConsoleMailer, createResendMailer } from "./lib/mailer.ts";
 import { createMemoryRateLimiter } from "./lib/rate-limit.ts";
 import { createLocalStorage, createS3Storage } from "./lib/storage.ts";
@@ -64,13 +69,19 @@ export async function bootstrap(
     now: () => new Date(),
   } as Omit<AppContext, "jobs"> as AppContext;
 
+  const handlers: JobHandlers = {
+    "ingest-source": (data, meta) =>
+      ingestSource(ctx, data, { finalAttempt: meta?.finalAttempt ?? true }),
+    "retention-cleanup": async () => void (await deleteExpiredConversations(ctx)),
+    "demo-reset": () => resetDemo(ctx),
+  };
+
   if (options.inlineJobs) {
-    const handlers: JobHandlers = {
-      "ingest-source": (data) => ingestSource(ctx, data),
-      "retention-cleanup": async () => void (await deleteExpiredConversations(ctx)),
-      "demo-reset": () => resetDemo(ctx),
-    };
     jobs = createInlineQueue(() => handlers);
+  } else if (handle.pglite || env.RUN_WORKER_IN_PROCESS) {
+    const created = createBackgroundQueue(() => handlers, logger);
+    jobs = created.queue;
+    stopQueue = created.stop;
   } else {
     const created = await createJobQueue(handle, ctx);
     jobs = created.queue;

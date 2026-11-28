@@ -102,6 +102,15 @@ export function createAuth({ db, env, mailer, storage }: AuthDeps) {
     advanced: { database: { generateId: "uuid" } },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (env.DEMO_MODE && ctx.path === "/sign-up/email") {
+          const email = (ctx.body as { email?: string } | undefined)?.email;
+          if (email !== DEMO_OWNER_EMAIL && email !== env.DEMO_GUEST_EMAIL) {
+            throw new APIError("FORBIDDEN", {
+              message:
+                'Public sign-ups are disabled on this demo. Click "Try the demo" to explore.',
+            });
+          }
+        }
         if (!DEMO_LOCKED_PATHS.has(ctx.path)) return;
         const session = await getSessionFromCtx(ctx);
         if (session?.user.email === env.DEMO_GUEST_EMAIL) {

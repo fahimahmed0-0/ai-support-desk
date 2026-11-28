@@ -1,9 +1,11 @@
 import { describeHours, isOpenNow } from "@support-desk/shared";
 import { describe, expect, it } from "vitest";
+import { pino } from "pino";
 import { createHashEmbedder } from "../src/ai/embeddings.ts";
 import { groupQuestions } from "../src/lib/cluster.ts";
 import { csvRow } from "../src/lib/csv.ts";
 import { detectUploadKind } from "../src/lib/file-type.ts";
+import { createBackgroundQueue, type JobHandlers } from "../src/lib/jobs.ts";
 import { createMemoryRateLimiter } from "../src/lib/rate-limit.ts";
 import {
   createConversationToken,
@@ -156,5 +158,21 @@ describe("helpers", () => {
     // Details without asking to be contacted, or asking without details: the AI decides.
     expect(givesContactDetails("Where is order 12345678?")).toBe(false);
     expect(givesContactDetails("Please call me back")).toBe(false);
+  });
+
+  it("runs background jobs in-process with retries and graceful stop", async () => {
+    let attempts = 0;
+    const handlers: JobHandlers = {
+      "ingest-source": async (_data, meta) => {
+        attempts += 1;
+        if (!meta?.finalAttempt && attempts < 2) throw new Error("transient");
+      },
+      "retention-cleanup": async () => {},
+      "demo-reset": async () => {},
+    };
+    const bg = createBackgroundQueue(() => handlers, pino({ level: "silent" }));
+    await bg.queue.send("ingest-source", { orgId: "o1", sourceId: "s1" });
+    await bg.stop();
+    expect(attempts).toBe(2);
   });
 });

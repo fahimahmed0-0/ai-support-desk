@@ -122,4 +122,34 @@ describe("sign-up, business and roles", () => {
     const res = await request(t.app).get("/api/v1/me");
     expect(res.status).toBe(401);
   });
+
+  it("locks public sign-ups and bot cap/model changes in DEMO_MODE", async () => {
+    const demo = await createTestContext({ DEMO_MODE: "true" });
+    try {
+      const { seedDemo } = await import("../src/services/demo.ts");
+      await seedDemo(demo.ctx);
+
+      const guest = new (await import("./context.ts")).DashboardClient(demo.app);
+      const login = await guest.post("/api/auth/sign-in/email", {
+        email: demo.ctx.env.DEMO_GUEST_EMAIL,
+        password: demo.ctx.env.DEMO_GUEST_PASSWORD,
+      });
+      expect(login.status).toBe(200);
+
+      // Demo guest cannot raise daily cap or switch models.
+      expect((await guest.patch("/api/v1/bot", { dailyMessageCap: 5000 })).status).toBe(403);
+      expect((await guest.patch("/api/v1/bot", { model: "fake-echo" })).status).toBe(403);
+
+      // Public sign-ups are rejected in DEMO_MODE.
+      const stranger = new (await import("./context.ts")).DashboardClient(demo.app);
+      const signup = await stranger.post("/api/auth/sign-up/email", {
+        email: "stranger@example.com",
+        password: "correct-horse-battery",
+        name: "Stranger",
+      });
+      expect(signup.status).toBe(403);
+    } finally {
+      await demo.close();
+    }
+  });
 });

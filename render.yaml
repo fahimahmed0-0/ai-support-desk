@@ -24,6 +24,8 @@ services:
         value: "true"
       - key: DEMO_SEED_ON_START
         value: "true"
+      - key: DEMO_MODE
+        value: "true"
       # Visitor -> Vercel (dashboard proxy) -> Render -> API.
       - key: TRUST_PROXY_HOPS
         value: "2"

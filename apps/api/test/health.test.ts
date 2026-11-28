@@ -15,17 +15,21 @@ describe("health endpoints", () => {
     await t.close();
   });
 
-  it("GET /health answers without touching the database", async () => {
-    const res = await request(t.app).get("/health");
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "ok" });
-    expect(res.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+  it("GET /health and /api/health answer without touching the database", async () => {
+    for (const path of ["/health", "/api/health"]) {
+      const res = await request(t.app).get(path);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: "ok" });
+      expect(res.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+    }
   });
 
-  it("GET /ready is 200 when the database answers", async () => {
-    const res = await request(t.app).get("/ready");
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "ready" });
+  it("GET /ready and /api/ready are 200 when the database answers", async () => {
+    for (const path of ["/ready", "/api/ready"]) {
+      const res = await request(t.app).get(path);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: "ready" });
+    }
   });
 
   it("GET /ready is 503 with the standard error shape when the database is down", async () => {

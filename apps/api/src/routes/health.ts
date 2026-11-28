@@ -5,13 +5,13 @@ import { HttpError } from "../middleware/errors.ts";
 export function healthRouter(db: Database): Router {
   const router = Router();
 
-  // The process is up. Used by the host's liveness check.
-  router.get("/health", (_req, res) => {
+  // The process is up. Used by the host's liveness check (and Vercel's /api proxy).
+  router.get(["/health", "/api/health"], (_req, res) => {
     res.json({ status: "ok" });
   });
 
   // The database answers. Used before sending traffic to a new instance.
-  router.get("/ready", async (_req, res) => {
+  router.get(["/ready", "/api/ready"], async (_req, res) => {
     try {
       await pingDb(db);
     } catch {

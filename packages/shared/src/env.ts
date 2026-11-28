@@ -68,6 +68,11 @@ const serverShape = {
     .enum(["true", "false"])
     .optional()
     .transform((v) => v === "true"),
+  // Locks down public sign-ups and prevents raising bot caps on public demo deployments.
+  DEMO_MODE: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
   // How many proxies sit in front of the API, so rate limits see the visitor's address.
   // 1 behind Render; 2 when the dashboard's host (Vercel) forwards /api to Render.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
