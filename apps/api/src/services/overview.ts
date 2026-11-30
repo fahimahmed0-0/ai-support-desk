@@ -51,7 +51,7 @@ export async function getOverview(
       ),
     ctx.db
       .select({
-        total: count(),
+        total: sql<number>`count(*) filter (where message.answer_status is not null)::int`,
         answered: sql<number>`count(*) filter (where message.answer_status = 'answered')::int`,
         notFound: sql<number>`count(*) filter (where message.answer_status = 'not_found')::int`,
       })

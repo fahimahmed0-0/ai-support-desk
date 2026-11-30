@@ -88,7 +88,7 @@ export async function summaryReport(
         .where(and(eq(c.orgId, orgId), eq(c.isTest, false), inRange(c.startedAt))),
       ctx.db
         .select({
-          questions: count(),
+          questions: sql<number>`count(*) filter (where ${m.answerStatus} is not null)::int`,
           answered: sql<number>`count(*) filter (where ${m.answerStatus} = 'answered')::int`,
           notFound: sql<number>`count(*) filter (where ${m.answerStatus} = 'not_found')::int`,
           handedOff: sql<number>`count(*) filter (where ${m.answerStatus} = 'handed_off')::int`,

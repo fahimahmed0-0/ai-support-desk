@@ -13,7 +13,7 @@ import {
   newPublicKey,
   verifyConversationToken,
 } from "../src/lib/tokens.ts";
-import { asksForPerson, givesContactDetails } from "../src/services/chat.ts";
+import { asksForPerson, conversationalReply, givesContactDetails } from "../src/services/chat.ts";
 import { chunkText, estimateTokens } from "../src/services/chunker.ts";
 import { keywordQuery } from "../src/services/retrieval.ts";
 
@@ -146,6 +146,18 @@ describe("helpers", () => {
     expect(asksForPerson("I want to speak with someone from the team")).toBe(true);
     expect(asksForPerson("Is there a real person here")).toBe(true);
     expect(asksForPerson("How many people can the cake serve?")).toBe(false);
+  });
+
+  it("answers pure greetings and pleasantries without matching real questions", () => {
+    const welcome = "Welcome to Sunrise Bakery!";
+    expect(conversationalReply("Hi", welcome)).toBe(welcome);
+    expect(conversationalReply("Hello there!", welcome)).toBe(welcome);
+    expect(conversationalReply("Good morning", welcome)).toBe(welcome);
+    expect(conversationalReply("Thanks!", welcome)).toContain("You're welcome");
+    expect(conversationalReply("Got it", welcome)).toContain("Sounds good");
+    expect(conversationalReply("Bye!", welcome)).toContain("Goodbye");
+    expect(conversationalReply("Hi, where are you located?", welcome)).toBeNull();
+    expect(conversationalReply("Hello! Can I talk to a person?", welcome)).toBeNull();
   });
 
   it("knows when a visitor gives details to be contacted (the lead tool is then required)", () => {

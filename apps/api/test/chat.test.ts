@@ -103,6 +103,22 @@ describe("the widget chat", () => {
     expect(question.find((m) => m.role === "visitor")!.answerStatus).toBe("not_found");
   });
 
+  it("replies to greetings without marking them not_found or suggesting a handoff", async () => {
+    const res = await business.owner.agent
+      .post("/api/v1/test-chat")
+      .set("Origin", "http://app.test")
+      .send({ message: "Hi" })
+      .buffer(true)
+      .parse(sseText);
+    expect(res.status).toBe(200);
+    const events = parseSse(res.body as string);
+    const done = events.at(-1)!;
+    const message = done.message as { content: string; answerStatus: string | null };
+    expect(message.content).toContain("How can I help?");
+    expect(message.answerStatus).toBeNull();
+    expect(done.suggestHuman).toBe(false);
+  });
+
   it("captures a lead through the tool and emails the owner", async () => {
     const widget = new WidgetClient(t.app, business.publicKey);
     await widget.start("visitor-lead-1");

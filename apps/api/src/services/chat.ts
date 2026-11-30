@@ -45,7 +45,36 @@ export const REPLIES = {
   leadRetry:
     "I'd be happy to pass your details on. Could you share your name and a phone number or email?",
   rateLimited: "You're sending messages very quickly. Please wait a few minutes and try again.",
+  thanks: "You're welcome! Let me know if there's anything else I can help with.",
+  ack: "Sounds good! Let me know if you have any questions.",
+  bye: "Goodbye! Feel free to come back anytime if you have questions.",
 };
+
+const GREETING_RE =
+  /^(?:(?:hi|hello|hey|heya|hiya|howdy|yo|gm|good morning|good afternoon|good evening|good day)(?: there| everyone| team| bot| assistant)?|(?:hi|hello|hey)(?: there)? how are you(?: doing)?|how are you(?: doing)?)$/;
+const THANKS_RE =
+  /^(?:(?:ok|okay) )?(?:thanks|thank you(?: very| so)?(?: much)?|thanks a lot|many thanks|thx|ty|cheers)$/;
+const ACK_RE = /^(?:ok|okay|got it|cool|great|awesome|perfect|sounds good|alright)$/;
+const BYE_RE = /^(?:bye|goodbye|see you|see ya|take care|have a (?:nice|good) day)$/;
+
+/**
+ * Pure greetings and pleasantries need no knowledge lookup or AI call; answering
+ * directly prevents uncited small-talk from being marked as `not_found`.
+ */
+export function conversationalReply(text: string, welcomeMessage: string): string | null {
+  const clean = text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s']/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean) return null;
+  if (GREETING_RE.test(clean)) return welcomeMessage;
+  if (THANKS_RE.test(clean)) return REPLIES.thanks;
+  if (BYE_RE.test(clean)) return REPLIES.bye;
+  if (ACK_RE.test(clean)) return REPLIES.ack;
+  return null;
+}
 
 /**
  * "Can I talk to a person?" needs no documents and no AI call: it goes straight to the
@@ -161,6 +190,7 @@ export async function* handleMessage(
     answerStatus: AnswerStatus | null,
     extra: Partial<typeof schema.message.$inferInsert> = {},
     status: ConversationStatus = conversation.status,
+    suggestHuman = answerStatus === "not_found" || answerStatus === null,
   ): AsyncGenerator<ChatStreamEvent, void, undefined> {
     const saved = await addMessage(ctx, conversation, {
       role: "bot",
@@ -178,7 +208,7 @@ export async function* handleMessage(
       type: "done",
       message: toMessageDto(saved),
       conversationStatus: status,
-      suggestHuman: answerStatus === "not_found" || answerStatus === null,
+      suggestHuman,
     };
   };
 
@@ -197,6 +227,13 @@ export async function* handleMessage(
   if (asksForPerson(text)) {
     const handoff = await requestHandoff(ctx, bot, conversation, "The visitor asked for a person");
     yield* finish(handoff.reply, "handed_off", {}, handoff.status);
+    return;
+  }
+
+  // Pure greetings and pleasantries skip retrieval and AI so they don't become not_found.
+  const smallTalk = conversationalReply(text, bot.welcomeMessage);
+  if (smallTalk) {
+    yield* finish(smallTalk, null, {}, conversation.status, false);
     return;
   }
 
