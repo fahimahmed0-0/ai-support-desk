@@ -10,7 +10,7 @@ services:
     name: support-desk-api
     runtime: node
     plan: free
-    region: singapore
+    region: oregon
     buildCommand: corepack enable && pnpm install --frozen-lockfile
     # The free plan has no pre-deploy step, so migrations run at start (they are idempotent).
     startCommand: pnpm db:migrate && pnpm --filter @support-desk/api start
