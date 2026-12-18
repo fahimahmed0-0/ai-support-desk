@@ -7,7 +7,7 @@ An AI support assistant that small businesses add to their website with one line
 
 ## See it
 
-**Live demo:** _add your link here after deploying_. Click **Try the demo, no sign-up needed** to look around three fictional businesses (a bakery, a dentist and a plumber). The demo resets every night.
+**Live demo:** [ai-support-dashboard-phi.vercel.app](https://ai-support-dashboard-phi.vercel.app/login). Click **Try the demo, no sign-up needed** to look around three fictional businesses (a bakery, a dentist and a plumber). The demo resets every night.
 
 | The chat on a business's website                                         | An answer, with where it came from                           |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------ |
